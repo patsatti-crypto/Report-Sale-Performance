@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TOR06 · Sales Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Thai:wght@300;400;500;600&display=swap');
+
+/* ══ LIGHT THEME TOKENS ══ */
+:root {
+  --bg:    #f5f2ee;
+  --bg1:   #ffffff;
+  --bg2:   #fafaf8;
+  --bg3:   #f0ede8;
+  --bg4:   #e8e4dd;
+
+  --accent:  #0d9488;
+  --accent2: #0f766e;
+  --accent-d: rgba(13,148,136,.08);
+  --accent-b: rgba(13,148,136,.18);
+
+  --blue:    #2563eb;
+  --blue-d:  rgba(37,99,235,.08);
+  --green:   #16a34a;
+  --green-d: rgba(22,163,74,.08);
+  --red:     #dc2626;
+  --red-d:   rgba(220,38,38,.08);
+  --amber:   #d97706;
+  --amber-d: rgba(217,119,6,.08);
+  --orange:  #ea580c;
+  --orange-d:rgba(234,88,12,.08);
+  --purple:  #7c3aed;
+  --purple-d:rgba(124,58,237,.08);
+  --teal:    #0d9488;
+
+  --win-color:  #16a34a;
+  --conv-color: #0d9488;
+  --walk-color: #2563eb;
+  --book-color: #7c3aed;
+
+  --t1: #1c1917;
+  --t2: #57534e;
+  --t3: #a8a29e;
+  --t4: #d6d3d1;
+
+  --border:  rgba(0,0,0,.07);
+  --border2: rgba(0,0,0,.12);
+  --border3: rgba(0,0,0,.18);
+
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow:    0 4px 12px rgba(0,0,0,.06), 0 2px 4px rgba(0,0,0,.04);
+  --shadow-md: 0 8px 24px rgba(0,0,0,.08), 0 4px 8px rgba(0,0,0,.04);
+
+  --r:  8px;
+  --r2: 12px;
+  --r3: 16px;
+
+  --font: 'Plus Jakarta Sans','Noto Sans Thai',sans-serif;
+  --mono: 'JetBrains Mono',monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--t1);
+  min-height: 100vh;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg3); }
+::-webkit-scrollbar-thumb { background: var(--t4); border-radius: 3px; }
+button, input, select { font-family: var(--font); }
+
+/* ══ TOPBAR ══ */
+#bar {
+  position: fixed; top: 0; left: 0; right: 0; height: 54px; z-index: 300;
+  background: rgba(255,255,255,.92);
+  backdrop-filter: blur(16px) saturate(1.8);
+  border-bottom: 1px solid var(--border2);
+  display: flex; align-items: center; padding: 0 18px; gap: 0;
+  box-shadow: var(--shadow-sm);
+}
+.bar-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; }
+.bar-mark {
+  width: 32px; height: 32px; border-radius: 9px;
+  background: linear-gradient(135deg, var(--teal), var(--blue));
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 12px; color: #fff; letter-spacing: -.5px;
+}
+.bar-title { font-weight: 700; font-size: 14px; letter-spacing: -.3px; color: var(--t1); }
+.bar-sub { font-size: 10px; color: var(--t3); margin-top: 1px; }
+.bar-sep { width: 1px; height: 20px; background: var(--border2); margin: 0 16px; flex-shrink: 0; }
+
+.bar-periods {
+  display: flex; gap: 3px;
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 9px; padding: 3px; flex-shrink: 0;
+}
+.bar-period {
+  padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: 600;
+  border: none; background: transparent; color: var(--t3); cursor: pointer;
+  transition: .15s; letter-spacing: .02em;
+}
+.bar-period:hover { color: var(--t2); background: var(--bg4); }
+.bar-period.on { background: var(--teal); color: #fff; }
+
+.bar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.live {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 10px; color: var(--green); font-weight: 600; letter-spacing: .05em;
+}
+.live::before {
+  content: ''; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--green); animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;box-shadow:0 0 5px var(--green)} 50%{opacity:.3;box-shadow:none} }
+
+#lastUp { font-size: 10px; color: var(--t3); }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 13px; border-radius: var(--r); font-size: 11px; font-weight: 600;
+  border: 1px solid var(--border2); background: var(--bg1); color: var(--t2);
+  cursor: pointer; transition: .15s; letter-spacing: .02em;
+  box-shadow: var(--shadow-sm);
+}
+.btn:hover { border-color: var(--border3); color: var(--t1); background: var(--bg2); }
+.btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+.btn.primary { background: var(--teal); color: #fff; border-color: var(--teal); }
+.btn.primary:hover { background: var(--accent2); border-color: var(--accent2); }
+
+/* ══ LAYOUT ══ */
+#shell { display: flex; padding-top: 54px; min-height: 100vh; }
+
+/* ══ SIDEBAR ══ */
+#side {
+  width: 210px; flex-shrink: 0;
+  position: fixed; top: 54px; bottom: 0; left: 0;
+  background: var(--bg1); border-right: 1px solid var(--border2);
+  padding: 12px 8px 20px; overflow-y: auto; z-index: 200;
+  display: flex; flex-direction: column; gap: 2px;
+  box-shadow: 2px 0 8px rgba(0,0,0,.04);
+}
+.side-grp {
+  font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--t3); padding: 10px 10px 4px; margin-top: 6px;
+}
+.side-grp:first-child { margin-top: 0; }
+.side-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: var(--r);
+  border: 1px solid transparent; background: transparent;
+  color: var(--t2); font-size: 12px; font-weight: 500;
+  cursor: pointer; width: 100%; text-align: left; transition: .12s;
+}
+.side-item:hover { background: var(--bg3); color: var(--t1); }
+.side-item.on {
+  background: var(--accent-d); color: var(--teal);
+  border-color: var(--accent-b); font-weight: 600;
+}
+.side-icon { width: 14px; height: 14px; flex-shrink: 0; opacity: .6; }
+.side-item.on .side-icon { opacity: 1; }
+.side-badge {
+  margin-left: auto; background: var(--red); color: #fff;
+  border-radius: 10px; padding: 1px 6px; font-size: 9px; font-weight: 700;
+}
+.side-bottom { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); }
+.side-reset {
+  width: 100%; padding: 7px; border-radius: var(--r);
+  border: 1px solid var(--border2); background: transparent;
+  color: var(--t3); font-size: 11px; cursor: pointer;
+  transition: .15s; display: flex; align-items: center; justify-content: center; gap: 5px;
+}
+.side-reset:hover { border-color: rgba(220,38,38,.3); color: var(--red); background: var(--red-d); }
+
+/* ══ MAIN ══ */
+#main { margin-left: 210px; flex: 1; padding: 24px 28px 40px; min-width: 0; }
+
+/* ══ SECTIONS ══ */
+.sec { display: none; }
+.sec.on { display: block; animation: rise .22s ease; }
+@keyframes rise { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+/* ══ PAGE HEADER ══ */
+.ph { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
+.ph h1 { font-size: 20px; font-weight: 700; letter-spacing: -.5px; color: var(--t1); }
+.ph-meta { font-size: 11px; color: var(--t3); margin-top: 3px; }
+.ph-right { display: flex; gap: 7px; flex-shrink: 0; }
+
+/* ══ KPI ROW ══ */
+.krow { display: grid; gap: 11px; margin-bottom: 14px; }
+.kg4 { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.kg3 { grid-template-columns: repeat(3,minmax(0,1fr)); }
+
+.kpi {
+  background: var(--bg1); border: 1px solid var(--border2);
+  border-radius: var(--r3); padding: 16px 18px;
+  position: relative; overflow: hidden;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+  box-shadow: var(--shadow-sm);
+}
+.kpi::before {
+  content: ''; position: absolute; top: 0; left: 0;
+  width: 100%; height: 3px; border-radius: var(--r3) var(--r3) 0 0;
+}
+.kpi:hover { border-color: var(--border3); box-shadow: var(--shadow); transform: translateY(-1px); }
+.kpi.ca::before { background: var(--teal); }
+.kpi.cb::before { background: var(--blue); }
+.kpi.cg::before { background: var(--green); }
+.kpi.cr::before { background: var(--red); }
+.kpi.cam::before { background: var(--amber); }
+.kpi.co::before { background: var(--orange); }
+.kpi.cp::before { background: var(--purple); }
+
+.kpi-label {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .07em; color: var(--t3); margin-bottom: 7px;
+}
+.kpi-val { font-family: var(--mono); font-size: 26px; font-weight: 600; letter-spacing: -1.5px; line-height: 1.1; color: var(--t1); }
+.kpi-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; flex-wrap: wrap; gap: 4px; }
+.kpi-meta { font-size: 10px; color: var(--t3); }
+.kpi-pct { font-size: 11px; color: var(--t3); font-family: var(--mono); }
+.kpi-chip {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 7px; border-radius: 20px; font-size: 10px; font-weight: 600;
+}
+.chip-up { background: var(--green-d); color: var(--green); }
+.chip-dn { background: var(--red-d); color: var(--red); }
+.chip-warn { background: var(--amber-d); color: var(--amber); }
+.chip-info { background: var(--blue-d); color: var(--blue); }
+.chip-teal { background: var(--accent-d); color: var(--teal); }
+
+/* ══ FUNNEL RATIOS ══ */
+.funnel-row {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 11px; margin-bottom: 14px;
+}
+.funnel-card {
+  background: var(--bg1); border: 1px solid var(--border2);
+  border-radius: var(--r2); padding: 14px 16px; text-align: center;
+  box-shadow: var(--shadow-sm); position: relative; overflow: hidden;
+}
+.funnel-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+.funnel-card.fL::before{background:var(--orange)}
+.funnel-card.fW::before{background:var(--blue)}
+.funnel-card.fB::before{background:var(--purple)}
+.funnel-label { font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-bottom:6px; }
+.funnel-ratio { font-family:var(--mono);font-size:22px;font-weight:700;color:var(--t1);letter-spacing:-1px; }
+.funnel-sub { font-size:10px;color:var(--t3);margin-top:3px; }
+
+/* ══ CARDS ══ */
+.card {
+  background: var(--bg1); border: 1px solid var(--border2);
+  border-radius: var(--r3); padding: 18px 20px; margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+}
+.card-sm { padding: 14px 16px; }
+.ctitle { font-size: 12.5px; font-weight: 700; color: var(--t1); letter-spacing: -.2px; margin-bottom: 2px; }
+.csub { font-size: 10px; color: var(--t3); margin-bottom: 12px; }
+.cbox { position: relative; width: 100%; }
+
+/* ══ GRID ══ */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.g3 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 14px; }
+.g4 { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; margin-bottom: 14px; }
+
+/* ══ TABLE ══ */
+.tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tbl th {
+  padding: 8px 11px; font-size: 9.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .07em; color: var(--t3);
+  border-bottom: 1px solid var(--border2); text-align: left; white-space: nowrap;
+  background: var(--bg2);
+}
+.tbl th.r, .tbl td.r { text-align: right; }
+.tbl td { padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: middle; color: var(--t1); }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl tr:hover td { background: var(--bg2); }
+.mono { font-family: var(--mono); letter-spacing: -.3px; }
+.pill { display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.03em; }
+.p-g { background:var(--green-d);color:var(--green); }
+.p-r { background:var(--red-d);color:var(--red); }
+.p-a { background:var(--amber-d);color:var(--amber); }
+.p-b { background:var(--blue-d);color:var(--blue); }
+.p-t { background:var(--accent-d);color:var(--teal); }
+.p-n { background:var(--bg3);color:var(--t2); }
+
+/* ══ INSIGHT ══ */
+.insight {
+  padding: 11px 14px; border-radius: var(--r2); margin-bottom: 14px;
+  font-size: 11.5px; color: var(--t2); line-height: 1.7;
+  background: var(--accent-d); border: 1px solid var(--accent-b);
+}
+.insight strong { color: var(--teal); }
+.insight.warn { background: var(--red-d); border-color: rgba(220,38,38,.2); }
+.insight.warn strong { color: var(--red); }
+.insight.amber { background: var(--amber-d); border-color: rgba(217,119,6,.2); }
+.insight.amber strong { color: var(--amber); }
+
+/* ══ PROGRESS ══ */
+.prog { background: var(--bg3); border-radius: 4px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 4px; transition: width .7s cubic-bezier(.4,0,.2,1); }
+
+/* ══ MIX BAR ══ */
+.mix { display:flex;height:5px;border-radius:3px;overflow:hidden;gap:2px;margin:5px 0 2px; }
+.mix-on { background: var(--blue); }
+.mix-off { background: var(--orange); }
+.mix-lbl { font-size:9.5px;color:var(--t3); }
+
+/* ══ CHANNEL BARS ══ */
+.chn { display:flex;align-items:center;gap:9px;margin-bottom:8px; }
+.chn-name { min-width:148px;font-size:11px;color:var(--t2);flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.chn-track { flex:1;background:var(--bg3);border-radius:3px;height:6px;overflow:hidden; }
+.chn-fill { height:100%;border-radius:3px; }
+.chn-pct { min-width:40px;text-align:right;font-size:11px;font-family:var(--mono);font-weight:600; }
+.chn-n { min-width:30px;text-align:right;font-size:10px;color:var(--t3);font-family:var(--mono); }
+.chn-conv { min-width:38px;text-align:right;font-size:10px;color:var(--t3); }
+
+/* ══ AGING ══ */
+.age-row { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px; }
+.age {
+  background:var(--bg1);border:1px solid var(--border2);border-radius:var(--r2);
+  padding:14px 10px;text-align:center;transition:.15s;box-shadow:var(--shadow-sm);
+}
+.age:hover { box-shadow:var(--shadow); }
+.age-z { font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px; }
+.age-n { font-family:var(--mono);font-size:28px;font-weight:700;line-height:1;letter-spacing:-1px; }
+.age-p { font-size:12px;font-weight:600;font-family:var(--mono);margin-top:2px; }
+.age-sub { font-size:9.5px;color:var(--t3);margin-top:1px; }
+.age-s { display:inline-block;margin-top:6px;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700;letter-spacing:.04em; }
+
+/* ══ FORM ══ */
+.fgrid { display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px; }
+.fg { display:flex;flex-direction:column;gap:5px; }
+.fl { font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t3); }
+.fi {
+  background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);
+  padding:8px 11px;color:var(--t1);font-family:var(--font);font-size:12px;
+  outline:none;transition:.15s;width:100%;
+}
+.fi:focus { border-color:var(--teal);box-shadow:0 0 0 3px var(--accent-d); }
+select.fi {
+  cursor:pointer;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23a8a29e' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;
+}
+.save-btn { width:100%;padding:10px;font-size:12px;font-weight:700;letter-spacing:.03em;margin-top:6px; }
+
+/* ══ UPLOAD ══ */
+.upzone {
+  border:2px dashed var(--border2);border-radius:var(--r2);padding:28px 20px;
+  text-align:center;cursor:pointer;transition:.2s;background:var(--bg2);
+}
+.upzone:hover { border-color:var(--teal);background:var(--accent-d); }
+.upzone input { display:none; }
+.upzone-ico { font-size:24px;margin-bottom:7px; }
+.upzone-txt { font-size:12px;font-weight:600;color:var(--t2); }
+.upzone-txt span { color:var(--teal); }
+.upzone-sub { font-size:10px;color:var(--t3);margin-top:3px; }
+
+/* ══ NOTIF ══ */
+.notif {
+  padding:10px 14px;border-radius:var(--r);font-size:12px;
+  display:none;animation:rise .2s ease;margin-bottom:12px;
+}
+.notif.on { display:block; }
+.notif.ok { background:var(--green-d);border:1px solid rgba(22,163,74,.3);color:var(--green); }
+.notif.err { background:var(--red-d);border:1px solid rgba(220,38,38,.3);color:var(--red); }
+
+.sep { height:1px;background:var(--border2);margin:16px 0; }
+.tag-on { background:var(--blue-d);color:var(--blue);border-radius:4px;padding:1px 6px;font-size:9px;font-weight:700; }
+.tag-off { background:var(--orange-d);color:var(--orange);border-radius:4px;padding:1px 6px;font-size:9px;font-weight:700; }
+
+/* ══ WALK TABLE ══ */
+.walk-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px; }
+.walk-stat {
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);
+  padding:12px 14px;text-align:center;
+}
+.walk-stat-n { font-family:var(--mono);font-size:22px;font-weight:700;color:var(--t1); }
+.walk-stat-l { font-size:10px;color:var(--t3);margin-top:2px; }
+
+/* ══ LEGEND DOT ══ */
+.lgd { display:flex;align-items:center;gap:5px;font-size:11px;color:var(--t2); }
+.lgd-dot { width:10px;height:10px;border-radius:2px;flex-shrink:0; }
+
+/* ══ PRINT ══ */
+@media print {
+  #bar,#side,.ph-right,.btn,.upzone,#notif,.side-bottom,button,select,input { display:none!important; }
+  #shell { display:block; padding-top:0; }
+  #main { margin-left:0!important;padding:8mm; }
+  .sec { display:block!important;page-break-after:always;margin-bottom:0; }
+  body { background:#fff!important;color:#111!important; }
+  .kpi,.card,.age { background:#fff!important;border:1px solid #e2e8f0!important;box-shadow:none!important; }
+  .tbl th { background:#f8fafc!important; }
+  @page { size:A4 landscape;margin:0; }
+}
+
+/* Responsive */
+@media(max-width:1100px){
+  .kg4,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g2,.g3{grid-template-columns:1fr}
+  .age-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .funnel-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ TOPBAR ══ -->
+<header id="bar">
+  <a class="bar-logo" href="#">
+    <div class="bar-mark">T6</div>
+    <div>
+      <div class="bar-title">TOR06 · Sales Dashboard</div>
+      <div class="bar-sub">Origin Plug &amp; Play Ramintra</div>
+    </div>
+  </a>
+  <div class="bar-sep"></div>
+  <div class="bar-periods" id="periodTabs">
+    <button class="bar-period on" data-idx="all" onclick="setPeriod('all',this)">All Q1</button>
+    <button class="bar-period" data-idx="0" onclick="setPeriod(0,this)">ม.ค.</button>
+    <button class="bar-period" data-idx="1" onclick="setPeriod(1,this)">ก.พ.</button>
+    <button class="bar-period" data-idx="2" onclick="setPeriod(2,this)">มี.ค.</button>
+  </div>
+  <div class="bar-right">
+    <div class="live">LIVE</div>
+    <span id="lastUp">Updated: 28 Mar 2026</span>
+    <button class="btn" onclick="exportPDF()">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h10M8 2v8M5 7l3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Export PDF
+    </button>
+    <button class="btn primary" onclick="nav('update')">＋ Update</button>
+  </div>
+</header>
+
+<!-- ══ SHELL ══ -->
+<div id="shell">
+
+<!-- SIDEBAR -->
+<nav id="side">
+  <div class="side-grp">Dashboard</div>
+  <button class="side-item on" data-sec="overview" onclick="nav('overview')">
+    <svg class="side-icon" fill="none" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1"/><rect x="9" y="9" width="5.5" height="5.5" rx="1"/></svg>
+    KPI Overview
+  </button>
+  <button class="side-item" data-sec="sales" onclick="nav('sales')">
+    <svg class="side-icon" fill="none" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="4.5" r="2.5"/><circle cx="11" cy="4.5" r="2.5"/><path d="M1 13.5c0-2 1.8-3.5 4-3.5s4 1.5 4 3.5" stroke-linecap="round"/><path d="M10.5 10c1.5 0 3.5.8 3.5 3.5" stroke-linecap="round"/></svg>
+    Sales Performance
+  </button>
+  <button class="side-item" data-sec="budget" onclick="nav('budget')">
+    <svg class="side-icon" fill="none" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V5m0 6v.5M6 6.5c0-.8.9-1.5 2-1.5s2 .7 2 1.5-.9 1.5-2 1.5-2 .7-2 1.5.9 1.5 2 1.5 2-.7 2-1.5" stroke-linecap="round"/></svg>
+    Budget Analysis
+  </button>
+  <button class="side-item" data-sec="pipeline" onclick="nav('pipeline')">
+    <svg class="side-icon" fill="none" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M2 12V8l4-4 4 4 4-3v7M2 12h12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Pipeline &amp; Aging
+    <span class="side-badge">24</span>
+  </button>
+  <button class="side-item" data-sec="media" onclick="nav('media')">
+    <svg class="side-icon" fill="none" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M3 13V8m4 5V5m4 8V9m4 4V4" stroke-linecap="round"/></svg>
+    Media Channels
+  </button>
+  <button class="side-item" data-sec="trend" onclick="nav('trend')">
+    <svg class="side-icon" fill="none" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M1.5 11l4-4 3 2 4-5 2.5 2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Trend Analysis
+  </button>
+  <div class="side-grp">Tools</div>
+  <button class="side-item" data-sec="update" onclick="nav('update')">
+    <svg class="side-icon" fill="none" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M8 2v3.5l2-2" stroke-linecap="round"/><path d="M3.5 5A6 6 0 1 0 8 2" stroke-linecap="round"/></svg>
+    Update Data
+  </button>
+  <div class="side-bottom">
+    <div style="font-size:9.5px;color:var(--t3);padding:0 10px 8px;line-height:1.6">TOR06 Dashboard v4<br>Data: Q1/2026</div>
+    <button class="side-reset" onclick="resetDash()">↺ Reset to Default</button>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ══════════ 1. OVERVIEW ══════════ -->
+<div class="sec on" id="sec-overview">
+  <div class="ph">
+    <div>
+      <h1>KPI Overview</h1>
+      <div class="ph-meta" id="ph-ov-sub">TOR06 · Origin Plug &amp; Play Ramintra · Q1/2026 (7 ม.ค. – 28 มี.ค. 2569)</div>
+    </div>
+    <div class="ph-right">
+      <button class="btn" onclick="exportPDF()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h10M8 2v8M5 7l3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/></svg> PDF</button>
+      <button class="btn primary" onclick="nav('update')">＋ Update</button>
+    </div>
+  </div>
+
+  <!-- Row 1: Core KPIs with % -->
+  <div class="krow kg4">
+    <div class="kpi co">
+      <div class="kpi-label">Total Leads</div>
+      <div class="kpi-val" id="kv-leads">301</div>
+      <div class="kpi-foot"><div class="kpi-meta">69 active days</div><div class="kpi-chip chip-warn" id="kc-leads">+29 last week</div></div>
+    </div>
+    <div class="kpi cb">
+      <div class="kpi-label">Walked (เข้าชม)</div>
+      <div class="kpi-val" id="kv-walked">47</div>
+      <div class="kpi-foot">
+        <div class="kpi-meta">Walk-In visits</div>
+        <div class="kpi-pct" id="kp-walked">15.6% ของ leads</div>
+      </div>
+    </div>
+    <div class="kpi cp">
+      <div class="kpi-label">Booked (Win+Conv)</div>
+      <div class="kpi-val" id="kv-booked">27</div>
+      <div class="kpi-foot">
+        <div class="kpi-meta">+2 Ready to Convert</div>
+        <div class="kpi-pct" id="kp-booked">9.0% ของ leads</div>
+      </div>
+    </div>
+    <div class="kpi cg">
+      <div class="kpi-label">Transferred</div>
+      <div class="kpi-val" id="kv-transfer">0</div>
+      <div class="kpi-foot">
+        <div class="kpi-meta">โอนกรรมสิทธิ์</div>
+        <div class="kpi-pct" id="kp-transfer">0.0% ของ booked</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Funnel Ratios -->
+  <div class="funnel-row">
+    <div class="funnel-card fL">
+      <div class="funnel-label">Lead : Walk Ratio</div>
+      <div class="funnel-ratio" id="fr-lw">6.4 : 1</div>
+      <div class="funnel-sub" id="fs-lw">Leads 301 → Walked 47 (15.6%)</div>
+    </div>
+    <div class="funnel-card fW">
+      <div class="funnel-label">Walk : Book Ratio</div>
+      <div class="funnel-ratio" id="fr-wb">1.7 : 1</div>
+      <div class="funnel-sub" id="fs-wb">Walked 47 → Booked 27 (57.4%)</div>
+    </div>
+    <div class="funnel-card fB">
+      <div class="funnel-label">Book : Transfer Ratio</div>
+      <div class="funnel-ratio" id="fr-bt">— : 1</div>
+      <div class="funnel-sub" id="fs-bt">Booked 27 → Transfer 0 (0%)</div>
+    </div>
+  </div>
+
+  <!-- Row 3: Additional KPIs -->
+  <div class="krow kg4">
+    <div class="kpi cam">
+      <div class="kpi-label">Conv Rate (Lead→Book)</div>
+      <div class="kpi-val" id="kv-rate">9.0%</div>
+      <div class="kpi-foot"><div class="kpi-meta">Q1 avg.</div><div class="kpi-chip chip-warn">↓ 6.3% in Mar</div></div>
+    </div>
+    <div class="kpi ca">
+      <div class="kpi-label">Walk-In Conv Rate</div>
+      <div class="kpi-val" id="kv-walkin">57.4%</div>
+      <div class="kpi-foot">
+        <div class="kpi-meta">Walk → Book</div>
+        <div class="kpi-chip chip-up">7× FB Form</div>
+      </div>
+    </div>
+    <div class="kpi cr">
+      <div class="kpi-label">Active Pipeline</div>
+      <div class="kpi-val" id="kv-pipe">130</div>
+      <div class="kpi-foot">
+        <div class="kpi-meta">Need action now</div>
+        <div class="kpi-pct" id="kp-pipe">43.2% ของ leads</div>
+      </div>
+    </div>
+    <div class="kpi co">
+      <div class="kpi-label">Unqualified</div>
+      <div class="kpi-val" id="kv-unq">46</div>
+      <div class="kpi-foot">
+        <div class="kpi-meta">Spam / กดผิด</div>
+        <div class="kpi-pct" id="kp-unq">15.3% ของ leads</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="g2">
+    <div class="card">
+      <div class="ctitle">Lead Status Breakdown</div>
+      <div class="csub">สัดส่วนสถานะ (Value + %)</div>
+      <div class="cbox" style="height:210px"><canvas id="cStatus"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ctitle">Monthly Leads vs Wins vs Walked</div>
+      <div class="csub">ภาพรวม Q1 รายเดือน</div>
+      <div class="cbox" style="height:210px"><canvas id="cMonthly"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Budget bar -->
+  <div class="card card-sm">
+    <div class="ctitle">Q1 Budget Utilization</div>
+    <div class="csub">฿717,835 total · Online vs Offline breakdown</div>
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
+      <div style="flex:1">
+        <div class="prog" style="height:18px;border-radius:9px">
+          <div class="prog-fill" style="width:45.5%;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--blue),var(--teal));display:flex;align-items:center;padding-left:10px">
+            <span style="font-size:10px;font-weight:700;color:#fff">45.5%</span>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--t3);flex-shrink:0">เหลือ ฿390,989</div>
+    </div>
+    <div style="display:flex;gap:16px;font-size:11px;color:var(--t2)">
+      <span><span class="tag-on">ONLINE</span> ฿193,092 (59.1%)</span>
+      <span><span class="tag-off">OFFLINE</span> ฿133,754 (40.9%)</span>
+      <span style="margin-left:auto;color:var(--t3)">Spent: ฿326,846</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 2. SALES ══════════ -->
+<div class="sec" id="sec-sales">
+  <div class="ph">
+    <div><h1>Sales Performance</h1><div class="ph-meta">KPI รายพนักงาน · Cross-Sale หาร 0.5 ต่อคน</div></div>
+  </div>
+
+  <div class="insight"><strong>MVP Rate:</strong> นายทินกร Conv Rate <strong>38.9%</strong> จาก 9 leads ·
+  <strong>Alert:</strong> เมทิกา 38 leads แต่ปิดได้ 1 ห้อง ·
+  <strong>Cross-Sale 8 ห้อง:</strong> F1005·A1803·F1703/F1702/F1701/F1501·F504·H217</div>
+
+  <!-- Chart + Legend -->
+  <div class="g2" style="margin-bottom:14px">
+    <div class="card card-sm">
+      <div class="ctitle">Units Closed by Salesperson</div>
+      <div class="csub">Win (เขียว) vs Converted (น้ำเงิน) · cross-sale = 0.5 each</div>
+      <div style="display:flex;gap:14px;margin-bottom:10px">
+        <div class="lgd"><div class="lgd-dot" style="background:var(--win-color)"></div>Win</div>
+        <div class="lgd"><div class="lgd-dot" style="background:var(--conv-color)"></div>Converted</div>
+      </div>
+      <div class="cbox" style="height:160px"><canvas id="cSalesBar"></canvas></div>
+    </div>
+    <div class="card card-sm">
+      <div class="ctitle">Conv Rate by Salesperson</div>
+      <div class="csub">Lead → Close rate · เขียว ≥30% · เหลือง ≥10% · แดง &lt;10%</div>
+      <div class="cbox" style="height:192px"><canvas id="cSalesRate"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Sales KPI Table -->
+  <div class="card">
+    <div class="ctitle">Salesperson KPI Table</div>
+    <div class="csub">ข้อมูล ณ 28 มีนาคม 2569</div>
+    <table class="tbl"><thead><tr>
+      <th>พนักงานขาย</th><th class="r">Leads</th><th class="r">Win</th><th class="r">Conv.</th>
+      <th class="r">Closed</th><th class="r">Walked</th><th class="r">Pipeline</th>
+      <th class="r">Conv Rate</th><th>Rating</th>
+    </tr></thead><tbody id="salesBody"></tbody></table>
+  </div>
+
+  <!-- Walk by Salesperson -->
+  <div class="card">
+    <div class="ctitle">Walk-In Performance by Salesperson</div>
+    <div class="csub">รายละเอียด Walked per เซลล์ + อัตรา Conversion หลัง Walk</div>
+
+    <div class="walk-grid">
+      <div class="walk-stat"><div class="walk-stat-n" style="color:var(--blue)">47</div><div class="walk-stat-l">Total Walk-In (ทั้งทีม)</div></div>
+      <div class="walk-stat"><div class="walk-stat-n" style="color:var(--green)">57.4%</div><div class="walk-stat-l">Walk → Book Rate (ทั้งทีม)</div></div>
+      <div class="walk-stat"><div class="walk-stat-n" style="color:var(--amber)">28.6%</div><div class="walk-stat-l">Lead → Book via Walk-In</div></div>
+    </div>
+
+    <table class="tbl">
+      <thead><tr>
+        <th>พนักงานขาย</th>
+        <th class="r">Walked</th><th class="r">% ของ Leads</th>
+        <th class="r">Walked/Not Int.</th>
+        <th class="r">Win จาก Walk</th>
+        <th class="r">Walk→Book Rate</th>
+        <th>Efficiency</th>
+      </tr></thead>
+      <tbody id="walkBody"></tbody>
+    </table>
+    <div class="insight" style="margin-top:12px;margin-bottom:0">
+      <strong>Key Insight:</strong> Walk-In Conversion Rate (57.4%) สูงกว่า Facebook Form (3.9%) ถึง <strong>14.7 เท่า</strong> —
+      แนะนำเพิ่ม on-site events, Lucky Draw และ Mock Unit Experience เพื่อดึง Walk-In traffic ให้มากขึ้น
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 3. BUDGET ══════════ -->
+<div class="sec" id="sec-budget">
+  <div class="ph">
+    <div><h1>Budget Analysis</h1><div class="ph-meta">Online vs Offline · Q1/2026 · Budget ฿717,835</div></div>
+  </div>
+
+  <!-- Budget summary KPIs -->
+  <div class="krow kg4">
+    <div class="kpi cb"><div class="kpi-label">Q1 Budget</div><div class="kpi-val">฿717,835</div><div class="kpi-foot"><div class="kpi-meta">TOR06 allocation</div></div></div>
+    <div class="kpi co"><div class="kpi-label">Spent YTD</div><div class="kpi-val">฿326,846</div><div class="kpi-foot"><div class="kpi-meta">45.5% ใช้แล้ว</div></div></div>
+    <div class="kpi cg"><div class="kpi-label">Remaining</div><div class="kpi-val">฿390,989</div><div class="kpi-foot"><div class="kpi-meta">54.5% เหลือ</div></div></div>
+    <div class="kpi ca"><div class="kpi-label">Best CPL Month</div><div class="kpi-val">฿746</div><div class="kpi-foot"><div class="kpi-meta">ม.ค. · Online 80%</div><div class="kpi-chip chip-up">Lowest Q1</div></div></div>
+  </div>
+
+  <!-- Cost per Lead / Walk / Book -->
+  <div class="g4" style="margin-bottom:14px">
+    <div class="card card-sm" style="margin-bottom:0">
+      <div class="ctitle">Cost per Lead (CPL)</div>
+      <div class="csub">Q1 weighted average</div>
+      <table class="tbl" style="margin-top:4px">
+        <thead><tr><th>เดือน</th><th class="r">CPL ฿</th><th class="r">vs avg</th></tr></thead>
+        <tbody>
+          <tr><td>ม.ค.</td><td class="r mono" style="color:var(--green)"><strong>746</strong></td><td class="r"><span class="pill p-g">-31%</span></td></tr>
+          <tr><td>ก.พ.</td><td class="r mono" style="color:var(--red)"><strong>1,845</strong></td><td class="r"><span class="pill p-r">+70%</span></td></tr>
+          <tr><td>มี.ค.</td><td class="r mono" style="color:var(--amber)"><strong>984</strong></td><td class="r"><span class="pill p-a">-9%</span></td></tr>
+          <tr style="background:var(--bg3)"><td><strong>Q1 avg.</strong></td><td class="r mono"><strong>1,086</strong></td><td class="r">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card card-sm" style="margin-bottom:0">
+      <div class="ctitle">Cost per Walk (CPW)</div>
+      <div class="csub">Budget ÷ จำนวน Walk-In</div>
+      <table class="tbl" style="margin-top:4px">
+        <thead><tr><th>เดือน</th><th class="r">CPW ฿</th><th class="r">Walked</th></tr></thead>
+        <tbody>
+          <tr><td>ม.ค.</td><td class="r mono" style="color:var(--green)"><strong>5,444</strong></td><td class="r">20</td></tr>
+          <tr><td>ก.พ.</td><td class="r mono" style="color:var(--red)"><strong>17,527</strong></td><td class="r">8</td></tr>
+          <tr><td>มี.ค.</td><td class="r mono" style="color:var(--amber)"><strong>9,720</strong></td><td class="r">8</td></tr>
+          <tr style="background:var(--bg3)"><td><strong>Q1 avg.</strong></td><td class="r mono"><strong>6,954</strong></td><td class="r">47</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card card-sm" style="margin-bottom:0">
+      <div class="ctitle">Cost per Booking (CPB)</div>
+      <div class="csub">Budget ÷ Win+Converted</div>
+      <table class="tbl" style="margin-top:4px">
+        <thead><tr><th>เดือน</th><th class="r">CPB ฿</th><th class="r">Booked</th></tr></thead>
+        <tbody>
+          <tr><td>ม.ค.</td><td class="r mono" style="color:var(--green)"><strong>7,777</strong></td><td class="r">14</td></tr>
+          <tr><td>ก.พ.</td><td class="r mono" style="color:var(--red)"><strong>17,527</strong></td><td class="r">8</td></tr>
+          <tr><td>มี.ค.</td><td class="r mono" style="color:var(--amber)"><strong>15,551</strong></td><td class="r">5</td></tr>
+          <tr style="background:var(--bg3)"><td><strong>Q1 avg.</strong></td><td class="r mono"><strong>12,105</strong></td><td class="r">27</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card card-sm" style="margin-bottom:0">
+      <div class="ctitle">Efficiency Trend</div>
+      <div class="csub">ม.ค. ดีที่สุดทุก metric</div>
+      <div style="margin-top:8px">
+        <div style="font-size:11px;color:var(--t2);margin-bottom:6px">Online Mix % vs CPL</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;font-size:11px">
+          <span>ม.ค. Online 80%</span><span class="mono" style="color:var(--green)">฿746</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;font-size:11px">
+          <span>ก.พ. Online 39%</span><span class="mono" style="color:var(--red)">฿1,845</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px">
+          <span>มี.ค. Online 65%</span><span class="mono" style="color:var(--amber)">฿984</span>
+        </div>
+        <div class="sep"></div>
+        <div style="font-size:10px;color:var(--t3);line-height:1.6">
+          <strong style="color:var(--teal)">Pattern:</strong> Online ↑ → CPL ↓<br>
+          แนะนำ Online ≥ 70% ใน Q2
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="g2">
+    <div class="card">
+      <div class="ctitle">Online vs Offline Budget — รายเดือน</div>
+      <div class="csub">Stacked bar (฿)</div>
+      <div class="cbox" style="height:210px"><canvas id="cBudStack"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ctitle">CPL / CPW / CPB Comparison</div>
+      <div class="csub">Cost efficiency รายเดือน</div>
+      <div class="cbox" style="height:210px"><canvas id="cCostComp"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle">Full Budget Breakdown Table</div>
+    <div class="csub">Online vs Offline + All Cost Metrics</div>
+    <table class="tbl">
+      <thead><tr>
+        <th>เดือน</th>
+        <th class="r"><span class="tag-on">ONLINE</span> ฿</th>
+        <th class="r"><span class="tag-off">OFFLINE</span> ฿</th>
+        <th class="r">รวม ฿</th><th>Mix</th>
+        <th class="r">Leads</th><th class="r">CPL ฿</th>
+        <th class="r">Walked</th><th class="r">CPW ฿</th>
+        <th class="r">Booked</th><th class="r">CPB ฿</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>มกราคม</strong></td>
+          <td class="r mono" style="color:var(--blue)">87,336</td><td class="r mono" style="color:var(--orange)">21,536</td>
+          <td class="r mono"><strong>108,872</strong></td>
+          <td><div class="mix"><div class="mix-on" style="width:80%"></div><div class="mix-off" style="width:20%"></div></div><div class="mix-lbl">80/20</div></td>
+          <td class="r">146</td><td class="r mono" style="color:var(--green)"><strong>746</strong></td>
+          <td class="r">20</td><td class="r mono" style="color:var(--green)"><strong>5,444</strong></td>
+          <td class="r">14</td><td class="r mono" style="color:var(--green)"><strong>7,777</strong></td>
+        </tr>
+        <tr>
+          <td><strong>กุมภาพันธ์</strong></td>
+          <td class="r mono" style="color:var(--blue)">55,177</td><td class="r mono" style="color:var(--orange)">85,040</td>
+          <td class="r mono"><strong>140,217</strong></td>
+          <td><div class="mix"><div class="mix-on" style="width:39%"></div><div class="mix-off" style="width:61%"></div></div><div class="mix-lbl">39/61</div></td>
+          <td class="r">76</td><td class="r mono" style="color:var(--red)"><strong>1,845</strong></td>
+          <td class="r">8</td><td class="r mono" style="color:var(--red)"><strong>17,527</strong></td>
+          <td class="r">8</td><td class="r mono" style="color:var(--red)"><strong>17,527</strong></td>
+        </tr>
+        <tr>
+          <td><strong>มีนาคม</strong></td>
+          <td class="r mono" style="color:var(--blue)">50,579</td><td class="r mono" style="color:var(--orange)">27,178</td>
+          <td class="r mono"><strong>77,757</strong></td>
+          <td><div class="mix"><div class="mix-on" style="width:65%"></div><div class="mix-off" style="width:35%"></div></div><div class="mix-lbl">65/35</div></td>
+          <td class="r">79</td><td class="r mono" style="color:var(--amber)"><strong>984</strong></td>
+          <td class="r">8</td><td class="r mono" style="color:var(--amber)"><strong>9,720</strong></td>
+          <td class="r">5</td><td class="r mono" style="color:var(--amber)"><strong>15,551</strong></td>
+        </tr>
+        <tr style="background:var(--bg3)">
+          <td><strong>Q1 รวม</strong></td>
+          <td class="r mono" style="color:var(--blue)"><strong>193,092</strong></td><td class="r mono" style="color:var(--orange)"><strong>133,754</strong></td>
+          <td class="r mono"><strong>326,846</strong></td>
+          <td><div class="mix"><div class="mix-on" style="width:59%"></div><div class="mix-off" style="width:41%"></div></div><div class="mix-lbl">59/41</div></td>
+          <td class="r"><strong>301</strong></td><td class="r mono"><strong>1,086</strong></td>
+          <td class="r"><strong>47</strong></td><td class="r mono"><strong>6,954</strong></td>
+          <td class="r"><strong>27</strong></td><td class="r mono"><strong>12,105</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="insight amber" style="margin-top:12px;margin-bottom:0">
+      <strong>Key Finding:</strong> Online 80% (ม.ค.) → CPL ฿746, CPW ฿5,444 ต่ำที่สุด ·
+      Offline 61% (ก.พ.) → CPL ฿1,845, CPW ฿17,527 — แพงที่สุดทุก metric →
+      <strong>Online ≥ 70% ใน Q2 = ประหยัด ~40% ของ Cost</strong>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 4. PIPELINE ══════════ -->
+<div class="sec" id="sec-pipeline">
+  <div class="ph">
+    <div><h1>Pipeline &amp; Aging</h1><div class="ph-meta">Need Follow-Up Aging · 104 leads total</div></div>
+  </div>
+
+  <!-- Aging Buckets with Value + % -->
+  <div class="age-row">
+    <div class="age" style="border-color:rgba(22,163,74,.25)">
+      <div class="age-z" style="color:var(--green)">0–3 วัน</div>
+      <div class="age-n" style="color:var(--green)">49</div>
+      <div class="age-p" style="color:var(--green)">47.1%</div>
+      <div class="age-sub">47 ของ 104 leads</div>
+      <div class="age-s" style="background:var(--green-d);color:var(--green)">FRESH</div>
+    </div>
+    <div class="age">
+      <div class="age-z" style="color:var(--amber)">4–7 วัน</div>
+      <div class="age-n" style="color:var(--amber)">2</div>
+      <div class="age-p" style="color:var(--amber)">1.9%</div>
+      <div class="age-sub">2 ของ 104 leads</div>
+      <div class="age-s" style="background:var(--amber-d);color:var(--amber)">WARM</div>
+    </div>
+    <div class="age">
+      <div class="age-z" style="color:var(--orange)">8–14 วัน</div>
+      <div class="age-n" style="color:var(--orange)">21</div>
+      <div class="age-p" style="color:var(--orange)">20.2%</div>
+      <div class="age-sub">21 ของ 104 leads</div>
+      <div class="age-s" style="background:var(--orange-d);color:var(--orange)">COOLING</div>
+    </div>
+    <div class="age" style="border-color:rgba(220,38,38,.2)">
+      <div class="age-z" style="color:var(--red)">15–30 วัน</div>
+      <div class="age-n" style="color:var(--red)">8</div>
+      <div class="age-p" style="color:var(--red)">7.7%</div>
+      <div class="age-sub">8 ของ 104 leads</div>
+      <div class="age-s" style="background:var(--red-d);color:var(--red)">COLD</div>
+    </div>
+    <div class="age" style="border-color:rgba(220,38,38,.4)">
+      <div class="age-z" style="color:var(--red)">30+ วัน ●</div>
+      <div class="age-n" style="color:var(--red)">24</div>
+      <div class="age-p" style="color:var(--red)">23.1%</div>
+      <div class="age-sub">avg. 48.2 วัน</div>
+      <div class="age-s" style="background:rgba(220,38,38,.15);color:var(--red)">CRITICAL</div>
+    </div>
+  </div>
+
+  <div class="insight warn">
+    🚨 <strong>Critical:</strong> อลิสา มี 30+ วัน <strong>24 ราย</strong> ทั้งหมดจาก Facebook · avg. 48.2 วัน · max 62 วัน —
+    51 ราย (49%) ค้างนาน 8+ วัน รวมทั้ง 2 buckets → ต้องเร่ง reactivate ทันที
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="ctitle">Aging Distribution</div>
+      <div class="csub">104 Need Follow-Up leads (Value + %)</div>
+      <div class="cbox" style="height:200px"><canvas id="cAging"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ctitle">Aging by Salesperson</div>
+      <div class="csub">Fresh / Cooling / Critical per เซลล์</div>
+      <div class="cbox" style="height:200px"><canvas id="cAgeSales"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle">Salesperson Aging Breakdown</div>
+    <div class="csub">Value + % ต่อ bucket ต่อเซลล์</div>
+    <table class="tbl">
+      <thead><tr>
+        <th>พนักงานขาย</th>
+        <th class="r">0–3 วัน</th><th class="r">%</th>
+        <th class="r">4–7 วัน</th><th class="r">%</th>
+        <th class="r">8–14 วัน</th><th class="r">%</th>
+        <th class="r">15–30 วัน</th><th class="r">%</th>
+        <th class="r">30+ วัน</th><th class="r">%</th>
+        <th class="r">รวม</th><th>Status</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="font-weight:600">นายธนฌณ รมยกรวงศ์</td>
+          <td class="r">15</td><td class="r" style="color:var(--t3)">53.6%</td>
+          <td class="r">0</td><td class="r" style="color:var(--t3)">0%</td>
+          <td class="r">11</td><td class="r" style="color:var(--t3)">39.3%</td>
+          <td class="r">2</td><td class="r" style="color:var(--t3)">7.1%</td>
+          <td class="r">0</td><td class="r" style="color:var(--t3)">0%</td>
+          <td class="r"><strong>28</strong></td><td><span class="pill p-a">ดูแลได้</span></td>
+        </tr>
+        <tr>
+          <td style="font-weight:600">นางสาวอลิสา แหวนอ่อน</td>
+          <td class="r">11</td><td class="r" style="color:var(--t3)">20.8%</td>
+          <td class="r">2</td><td class="r" style="color:var(--t3)">3.8%</td>
+          <td class="r">10</td><td class="r" style="color:var(--t3)">18.9%</td>
+          <td class="r">6</td><td class="r" style="color:var(--t3)">11.3%</td>
+          <td class="r" style="color:var(--red);font-weight:700">24</td><td class="r" style="color:var(--red)">45.3%</td>
+          <td class="r"><strong>53</strong></td><td><span class="pill p-r">⚠ Critical</span></td>
+        </tr>
+        <tr>
+          <td style="font-weight:600">นางสาวเมทิกา กุลไกรพีระ</td>
+          <td class="r">23</td><td class="r" style="color:var(--t3)">100%</td>
+          <td class="r">0</td><td class="r" style="color:var(--t3)">0%</td>
+          <td class="r">0</td><td class="r" style="color:var(--t3)">0%</td>
+          <td class="r">0</td><td class="r" style="color:var(--t3)">0%</td>
+          <td class="r">0</td><td class="r" style="color:var(--t3)">0%</td>
+          <td class="r"><strong>23</strong></td><td><span class="pill p-g">Fresh ✓</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════ 5. MEDIA ══════════ -->
+<div class="sec" id="sec-media">
+  <div class="ph">
+    <div><h1>Media Channel Performance</h1><div class="ph-meta">Value + % ทุก metric</div></div>
+  </div>
+
+  <div class="g3">
+    <div class="card">
+      <div class="ctitle">Conversion Rate by Channel</div>
+      <div class="csub">Value (Wins) + % Conv Rate ต่อ channel</div>
+      <div style="margin-top:4px">
+        <div class="chn"><div class="chn-name">Corp-TikTok</div><div class="chn-track"><div class="chn-fill" style="width:100%;background:var(--purple)"></div></div><div class="chn-pct" style="color:var(--purple)">50.0%</div><div class="chn-n">1W/2</div></div>
+        <div class="chn"><div class="chn-name">Corporate-Facebook</div><div class="chn-track"><div class="chn-fill" style="width:88.8%;background:var(--blue)"></div></div><div class="chn-pct" style="color:var(--blue)">44.4%</div><div class="chn-n">4W/9</div></div>
+        <div class="chn"><div class="chn-name">Line Official</div><div class="chn-track"><div class="chn-fill" style="width:66.6%;background:var(--green)"></div></div><div class="chn-pct" style="color:var(--green)">33.3%</div><div class="chn-n">3W/9</div></div>
+        <div class="chn"><div class="chn-name">Agent</div><div class="chn-track"><div class="chn-fill" style="width:66.6%;background:var(--amber)"></div></div><div class="chn-pct" style="color:var(--amber)">33.3%</div><div class="chn-n">1W/3</div></div>
+        <div class="chn"><div class="chn-name">Billboard</div><div class="chn-track"><div class="chn-fill" style="width:50%;background:var(--teal)"></div></div><div class="chn-pct" style="color:var(--teal)">25.0%</div><div class="chn-n">1W/4</div></div>
+        <div class="chn"><div class="chn-name">ป้ายหน้าโครงการ</div><div class="chn-track"><div class="chn-fill" style="width:25%;background:var(--green)"></div></div><div class="chn-pct" style="color:var(--green)">12.5%</div><div class="chn-n">2W/16</div></div>
+        <div class="chn"><div class="chn-name">Corporate Website</div><div class="chn-track"><div class="chn-fill" style="width:13.4%;background:var(--t3)"></div></div><div class="chn-pct" style="color:var(--t2)">6.7%</div><div class="chn-n">2W/30</div></div>
+        <div class="chn"><div class="chn-name">Facebook Form</div><div class="chn-track"><div class="chn-fill" style="width:7.8%;background:var(--red)"></div></div><div class="chn-pct" style="color:var(--red)">3.9%</div><div class="chn-n">8W/205</div></div>
+      </div>
+      <div style="font-size:10px;color:var(--t3);margin-top:8px">Format: nW/total · n = ยอด Win · total = จำนวน Leads</div>
+    </div>
+    <div class="card">
+      <div class="ctitle">Lead Volume Distribution</div>
+      <div class="csub">จำนวน leads + % ต่อ channel</div>
+      <div class="cbox" style="height:270px"><canvas id="cMediaPie"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Full Channel Table with Value + % -->
+  <div class="card">
+    <div class="ctitle">Channel Summary Table — Value + %</div>
+    <div class="csub">ข้อมูลครบทุก metric ต่อ channel</div>
+    <table class="tbl">
+      <thead><tr>
+        <th>Channel</th>
+        <th class="r">Leads</th><th class="r">%ของTotal</th>
+        <th class="r">Win/Conv</th><th class="r">Conv Rate</th>
+        <th class="r">Not Interest</th><th class="r">%</th>
+        <th>Tier</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="font-weight:600">Facebook Form</td><td class="r mono">205</td><td class="r" style="color:var(--t3)">68.1%</td><td class="r mono">8</td><td class="r mono" style="color:var(--red)"><strong>3.9%</strong></td><td class="r mono">54</td><td class="r" style="color:var(--t3)">26.3%</td><td><span class="pill p-r">Low Conv</span></td></tr>
+        <tr><td style="font-weight:600">Corp Website</td><td class="r mono">30</td><td class="r" style="color:var(--t3)">10.0%</td><td class="r mono">2</td><td class="r mono" style="color:var(--amber)"><strong>6.7%</strong></td><td class="r mono">8</td><td class="r" style="color:var(--t3)">26.7%</td><td><span class="pill p-a">Medium</span></td></tr>
+        <tr><td style="font-weight:600">ป้ายหน้าโครงการ</td><td class="r mono">16</td><td class="r" style="color:var(--t3)">5.3%</td><td class="r mono">2</td><td class="r mono" style="color:var(--amber)"><strong>12.5%</strong></td><td class="r mono">3</td><td class="r" style="color:var(--t3)">18.8%</td><td><span class="pill p-a">Medium</span></td></tr>
+        <tr><td style="font-weight:600">Corp-Facebook</td><td class="r mono">9</td><td class="r" style="color:var(--t3)">3.0%</td><td class="r mono">4</td><td class="r mono" style="color:var(--green)"><strong>44.4%</strong></td><td class="r mono">1</td><td class="r" style="color:var(--t3)">11.1%</td><td><span class="pill p-g">★ High Conv</span></td></tr>
+        <tr><td style="font-weight:600">Line Official</td><td class="r mono">9</td><td class="r" style="color:var(--t3)">3.0%</td><td class="r mono">3</td><td class="r mono" style="color:var(--green)"><strong>33.3%</strong></td><td class="r mono">2</td><td class="r" style="color:var(--t3)">22.2%</td><td><span class="pill p-g">★ High Conv</span></td></tr>
+        <tr><td style="font-weight:600">Google Search</td><td class="r mono">8</td><td class="r" style="color:var(--t3)">2.7%</td><td class="r mono">1</td><td class="r mono" style="color:var(--amber)"><strong>12.5%</strong></td><td class="r mono">2</td><td class="r" style="color:var(--t3)">25.0%</td><td><span class="pill p-a">Medium</span></td></tr>
+        <tr><td style="font-weight:600">Billboard</td><td class="r mono">4</td><td class="r" style="color:var(--t3)">1.3%</td><td class="r mono">1</td><td class="r mono" style="color:var(--green)"><strong>25.0%</strong></td><td class="r mono">0</td><td class="r" style="color:var(--t3)">0%</td><td><span class="pill p-g">High Conv</span></td></tr>
+        <tr><td style="font-weight:600">Corp-TikTok</td><td class="r mono">2</td><td class="r" style="color:var(--t3)">0.7%</td><td class="r mono">1</td><td class="r mono" style="color:var(--green)"><strong>50.0%</strong></td><td class="r mono">0</td><td class="r" style="color:var(--t3)">0%</td><td><span class="pill p-g">★ Top</span></td></tr>
+        <tr style="background:var(--bg3)"><td><strong>รวม</strong></td><td class="r mono"><strong>301</strong></td><td class="r" style="color:var(--t3)">100%</td><td class="r mono"><strong>27</strong></td><td class="r mono"><strong>9.0%</strong></td><td class="r mono"><strong>72</strong></td><td class="r" style="color:var(--t3)">23.9%</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="ctitle">Bubble Matrix — Volume vs Conv Rate (ROI View)</div>
+    <div class="csub">วงกลมใหญ่ = volume · สูง = conv rate · <strong style="color:var(--teal)">Top-right = Best ROI</strong></div>
+    <div class="cbox" style="height:220px"><canvas id="cBubble"></canvas></div>
+  </div>
+</div>
+
+<!-- ══════════ 6. TREND ══════════ -->
+<div class="sec" id="sec-trend">
+  <div class="ph">
+    <div><h1>Trend Analysis</h1><div class="ph-meta">Budget vs Leads vs Wins · Weekly · CPL Efficiency</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="ctitle">Budget vs Leads vs Wins — Monthly Correlation</div>
+    <div class="csub">Bar = Budget Online/Offline · Line = Lead Volume · Line = Wins</div>
+    <div class="cbox" style="height:260px"><canvas id="cTrend"></canvas></div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="ctitle">Weekly Lead Volume — Q1</div>
+      <div class="csub">12 สัปดาห์ · สีส้ม = peak weeks (≥40 leads)</div>
+      <div class="cbox" style="height:180px"><canvas id="cWeekly"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ctitle">Online Mix % vs CPL Correlation</div>
+      <div class="csub">Online ↑ → CPL ↓ ทุกเดือน</div>
+      <div class="cbox" style="height:180px"><canvas id="cOnlineCPL"></canvas></div>
+    </div>
+  </div>
+
+  <div class="insight amber">
+    <strong>Key Findings:</strong><br>
+    • กุมภาพันธ์ใช้งบสูงสุด ฿140K (Offline 61%) แต่ leads ลด −48% · CPL ฿1,845 สูงสุด<br>
+    • มีนาคม Conv Rate ต่ำสุด 6.3% → pipeline กว้าง แต่ conversion ตีบ<br>
+    • <strong>Pattern ชัดเจน: Online % ↑ → CPL ↓</strong> — แนะนำ Online ≥ 70% ใน Q2
+  </div>
+</div>
+
+<!-- ══════════ 7. UPDATE ══════════ -->
+<div class="sec" id="sec-update">
+  <div class="ph">
+    <div><h1>Update Data</h1><div class="ph-meta">อัปเดตรายสัปดาห์หรือรายเดือน · Manual หรือ Upload CSV</div></div>
+  </div>
+
+  <div id="notif" class="notif"></div>
+
+  <div class="g2" style="align-items:start">
+    <div>
+      <div class="card">
+        <div class="ctitle">📊 Manual KPI Entry</div>
+        <div class="csub" style="margin-bottom:14px">กรอกตัวเลขแต่ละเดือน → บันทึก → Dashboard อัปเดตทันที</div>
+        <div class="fgrid">
+          <div class="fg"><label class="fl">Period</label>
+            <select class="fi" id="inp-period">
+              <option value="0">มกราคม 2569</option><option value="1">กุมภาพันธ์ 2569</option>
+              <option value="2">มีนาคม 2569</option>
+              <option value="new-apr">เมษายน 2569 (ใหม่)</option>
+              <option value="new-may">พฤษภาคม 2569 (ใหม่)</option>
+            </select>
+          </div>
+          <div class="fg"><label class="fl">Leads</label><input class="fi" type="number" id="inp-leads" placeholder="0" min="0"></div>
+        </div>
+        <div class="fgrid">
+          <div class="fg"><label class="fl">Win</label><input class="fi" type="number" id="inp-win" placeholder="0" step="0.5"></div>
+          <div class="fg"><label class="fl">Converted</label><input class="fi" type="number" id="inp-conv" placeholder="0" step="0.5"></div>
+        </div>
+        <div class="fgrid">
+          <div class="fg"><label class="fl">Walked (เข้าชม)</label><input class="fi" type="number" id="inp-walked" placeholder="0"></div>
+          <div class="fg"><label class="fl">Transfer (โอนกรรมสิทธิ์)</label><input class="fi" type="number" id="inp-transfer" placeholder="0"></div>
+        </div>
+        <div class="fgrid">
+          <div class="fg"><label class="fl"><span class="tag-on">ONLINE</span> Budget ฿</label><input class="fi" type="number" id="inp-online" placeholder="0"></div>
+          <div class="fg"><label class="fl"><span class="tag-off">OFFLINE</span> Budget ฿</label><input class="fi" type="number" id="inp-offline" placeholder="0"></div>
+        </div>
+        <div class="fgrid">
+          <div class="fg"><label class="fl">Unqualified</label><input class="fi" type="number" id="inp-unq" placeholder="0"></div>
+          <div class="fg"><label class="fl">Pipeline (Active)</label><input class="fi" type="number" id="inp-pipe" placeholder="0"></div>
+        </div>
+        <button class="btn primary save-btn" onclick="saveKPI()">⊕ บันทึกและอัปเดต Dashboard</button>
+      </div>
+
+      <div class="card">
+        <div class="ctitle">💰 Update Budget Only</div>
+        <div class="csub" style="margin-bottom:12px">อัปเดต Budget เฉพาะเดือน</div>
+        <div class="fgrid">
+          <div class="fg"><label class="fl">เดือน</label>
+            <select class="fi" id="bud-period">
+              <option>มกราคม 2569</option><option>กุมภาพันธ์ 2569</option>
+              <option>มีนาคม 2569</option><option>เมษายน 2569</option>
+            </select>
+          </div>
+          <div class="fg"><label class="fl">Q1 Total Budget ฿</label><input class="fi" type="number" id="bud-total" placeholder="717835"></div>
+        </div>
+        <div class="fgrid">
+          <div class="fg"><label class="fl"><span class="tag-on">ONLINE</span> ฿</label><input class="fi" type="number" id="bud-online" placeholder="0"></div>
+          <div class="fg"><label class="fl"><span class="tag-off">OFFLINE</span> ฿</label><input class="fi" type="number" id="bud-offline" placeholder="0"></div>
+        </div>
+        <button class="btn primary save-btn" onclick="saveBudget()">⊕ บันทึก Budget</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="ctitle">📁 Upload CSV จาก CRM</div>
+        <div class="csub" style="margin-bottom:12px">Export Lead Export → Upload → Dashboard อัปเดตอัตโนมัติ</div>
+        <div class="upzone" onclick="document.getElementById('csvFile').click()">
+          <input type="file" id="csvFile" accept=".csv" onchange="uploadCSV(event)">
+          <div class="upzone-ico">📂</div>
+          <div class="upzone-txt">คลิก <span>เพื่อ Upload</span> หรือ Drop ไฟล์ที่นี่</div>
+          <div class="upzone-sub">รองรับ .csv · UTF-8 · ขนาดสูงสุด 10MB</div>
+        </div>
+        <div class="sep"></div>
+        <div style="background:var(--bg2);border-radius:var(--r);padding:11px 13px;font-family:var(--mono);font-size:10.5px;color:var(--t3);line-height:1.9;border:1px solid var(--border2)">
+          Lead Id, ชื่อ-สกุล, สถานะ, พนักงานขาย,<br>วันที่ลงทะเบียน, Media, Units, ...<br>
+          <span style="color:var(--green)">✓ Export ตรงจาก CRM ได้เลย</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ctitle">📝 Update History Log</div>
+        <div class="csub">ประวัติการอัปเดตข้อมูล</div>
+        <table class="tbl">
+          <thead><tr><th>Period</th><th class="r">Leads</th><th class="r">Win</th><th class="r">Walked</th><th class="r">Transfer</th><th class="r">Online ฿</th><th class="r">CPL ฿</th><th>Updated</th></tr></thead>
+          <tbody id="logBody">
+            <tr><td>ม.ค. 2569</td><td class="r">146</td><td class="r">14</td><td class="r">20</td><td class="r">0</td><td class="r mono" style="color:var(--blue)">87,336</td><td class="r mono" style="color:var(--green)">746</td><td style="color:var(--t3);font-size:10px">Initial</td></tr>
+            <tr><td>ก.พ. 2569</td><td class="r">76</td><td class="r">8</td><td class="r">8</td><td class="r">0</td><td class="r mono" style="color:var(--blue)">55,177</td><td class="r mono" style="color:var(--red)">1,845</td><td style="color:var(--t3);font-size:10px">Initial</td></tr>
+            <tr><td>มี.ค. 2569</td><td class="r">79</td><td class="r">5</td><td class="r">8</td><td class="r">0</td><td class="r mono" style="color:var(--blue)">50,579</td><td class="r mono" style="color:var(--amber)">984</td><td style="color:var(--t3);font-size:10px">Initial</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+// ══ DATA ══
+const INIT={
+  monthly:[
+    {label:'ม.ค.',leads:146,wins:14,conv:0,walked:20,transfer:0,online:87336,offline:21536,pipe:0,unq:0},
+    {label:'ก.พ.',leads:76,wins:8,conv:0,walked:8,transfer:0,online:55177,offline:85040,pipe:0,unq:0},
+    {label:'มี.ค.',leads:79,wins:5,conv:0,walked:8,transfer:0,online:50579,offline:27178,pipe:0,unq:0},
+  ],
+  weekly:[13,54,37,44,21,27,15,11,11,21,18,29],
+  weekL:['W1 ม.ค.','W2','W3','W4','W1 ก.พ.','W2','W3','W4','W1 มี.ค.','W2','W3','W4'],
+  sales:[
+    {name:'นายธนฌณ รมยกรวงศ์',leads:121,win:11.5,conv:2.5,walked:15,walkWin:8,pipe:46,rate:11.6},
+    {name:'นางสาวอลิสา แหวนอ่อน',leads:130,win:8.0,conv:0.5,walked:6,walkWin:6,pipe:57,rate:6.5},
+    {name:'นายทินกร วิภาตะภูติ',leads:9,win:2.5,conv:1.0,walked:4,walkWin:3,pipe:1,rate:38.9},
+    {name:'นางสาวเมทิกา กุลไกรพีระ',leads:38,win:0,conv:1.0,walked:1,walkWin:0,pipe:25,rate:2.6},
+    {name:'นายณัฏฐ์ธนกฤต ขำมี',leads:2,win:0,conv:0,walked:1,walkWin:0,pipe:1,rate:0},
+  ],
+  totalTransfer:0,
+};
+const SK='tor06_v4';
+function ls_load(){try{const s=localStorage.getItem(SK);return s?JSON.parse(s):null;}catch{return null;}}
+function ls_save(){try{localStorage.setItem(SK,JSON.stringify(D));flash();}catch{}}
+const D=ls_load()||JSON.parse(JSON.stringify(INIT));
+
+function flash(){
+  const el=document.getElementById('lastUp');
+  const now=new Date().toLocaleString('th-TH',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'});
+  el.textContent='Saved: '+now;el.style.color='var(--green)';
+  setTimeout(()=>{el.style.color='';},2500);
+}
+
+// ══ PERIOD FILTER ══
+let filterIdx='all';
+function getFiltered(){
+  if(filterIdx==='all') return D.monthly;
+  const i=parseInt(filterIdx);
+  return D.monthly[i]?[D.monthly[i]]:D.monthly;
+}
+function setPeriod(idx,btn){
+  filterIdx=idx;
+  document.querySelectorAll('.bar-period').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  const cur=document.querySelector('.sec.on')?.id?.replace('sec-','');
+  if(cur) renderCharts(cur);
+  updateOverviewKPIs();
+}
+
+function updateOverviewKPIs(){
+  const md=getFiltered();
+  const tL=md.reduce((a,m)=>a+m.leads,0);
+  const tW=md.reduce((a,m)=>a+m.wins+m.conv,0);
+  const tWalk=md.reduce((a,m)=>a+m.walked,0);
+  const tTrans=md.reduce((a,m)=>a+(m.transfer||0),0)||D.totalTransfer||0;
+  const tPipe=md.reduce((a,m)=>a+m.pipe,0)||130;
+  const tUnq=md.reduce((a,m)=>a+m.unq,0)||46;
+  const tB=md.reduce((a,m)=>a+m.online+m.offline,0);
+  const cpl=tL?Math.round(tB/tL):0;
+  const rate=tL?((tW/tL)*100).toFixed(1):0;
+  const walkRate=tWalk?((tW/tWalk)*100).toFixed(1):0;
+  const bookTransRate=tW?((tTrans/tW)*100).toFixed(1):0;
+
+  // KPIs
+  document.getElementById('kv-leads').textContent=tL;
+  document.getElementById('kv-walked').textContent=tWalk;
+  document.getElementById('kp-walked').textContent=(tL?(tWalk/tL*100).toFixed(1):0)+'% ของ leads';
+  document.getElementById('kv-booked').textContent=tW;
+  document.getElementById('kp-booked').textContent=(tL?(tW/tL*100).toFixed(1):0)+'% ของ leads';
+  document.getElementById('kv-transfer').textContent=tTrans;
+  document.getElementById('kp-transfer').textContent=(tW?(tTrans/tW*100).toFixed(1):0)+'% ของ booked';
+  document.getElementById('kv-rate').textContent=rate+'%';
+  document.getElementById('kv-walkin').textContent=walkRate+'%';
+  document.getElementById('kv-pipe').textContent=tPipe;
+  document.getElementById('kp-pipe').textContent=(tL?(tPipe/tL*100).toFixed(1):0)+'% ของ leads';
+  document.getElementById('kv-unq').textContent=tUnq;
+  document.getElementById('kp-unq').textContent=(tL?(tUnq/tL*100).toFixed(1):0)+'% ของ leads';
+  document.getElementById('kv-cpl')&&(document.getElementById('kv-cpl').textContent='฿'+cpl.toLocaleString());
+
+  // Funnel ratios
+  const lw=tWalk>0?(tL/tWalk).toFixed(1):'—';
+  const wb=tW>0?(tWalk/tW).toFixed(1):'—';
+  const bt=tTrans>0?(tW/tTrans).toFixed(1):'—';
+  document.getElementById('fr-lw').textContent=lw+' : 1';
+  document.getElementById('fs-lw').textContent=`Leads ${tL} → Walked ${tWalk} (${tL?(tWalk/tL*100).toFixed(1):0}%)`;
+  document.getElementById('fr-wb').textContent=wb+' : 1';
+  document.getElementById('fs-wb').textContent=`Walked ${tWalk} → Booked ${tW} (${tWalk?(tW/tWalk*100).toFixed(1):0}%)`;
+  document.getElementById('fr-bt').textContent=(bt==='—'?'— ':'฿'+bt)+' : 1';
+  document.getElementById('fs-bt').textContent=`Booked ${tW} → Transfer ${tTrans} (${tW?(tTrans/tW*100).toFixed(1):0}%)`;
+}
+
+// ══ NAV ══
+function nav(id){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.side-item').forEach(b=>b.classList.remove('on'));
+  document.getElementById('sec-'+id).classList.add('on');
+  document.querySelectorAll(`.side-item[data-sec="${id}"]`).forEach(b=>b.classList.add('on'));
+  setTimeout(()=>renderCharts(id),55);
+}
+
+// ══ CHARTS ══
+const CR={};
+const G={
+  teal:'#0d9488',blue:'#2563eb',green:'#16a34a',red:'#dc2626',
+  amber:'#d97706',orange:'#ea580c',purple:'#7c3aed',
+  t1:'#1c1917',t2:'#57534e',t3:'#a8a29e',
+  grid:'rgba(0,0,0,.05)',border:'rgba(0,0,0,.08)',
+  win:'#16a34a',conv:'#0d9488',
+};
+const bSc=(lbl='')=>({
+  ticks:{color:G.t2,font:{family:'JetBrains Mono',size:10}},
+  grid:{color:G.grid},border:{color:G.border},
+  title:lbl?{display:true,text:lbl,color:G.t3,font:{size:10}}:{display:false},
+});
+const bPl=()=>({
+  legend:{labels:{color:G.t2,font:{family:'Plus Jakarta Sans',size:10},boxWidth:8,padding:11}},
+  tooltip:{
+    backgroundColor:'#fff',titleColor:G.t1,bodyColor:G.t2,
+    borderColor:G.border,borderWidth:1,padding:10,
+    callbacks:{
+      label:ctx=>{
+        const v=ctx.formattedValue;
+        const total=ctx.chart.data.datasets.reduce((a,ds)=>a+(ds.data[ctx.dataIndex]||0),0);
+        if(total>0){const pct=((ctx.parsed.y||ctx.raw)/total*100).toFixed(1);return ` ${ctx.dataset.label}: ${v} (${pct}%)`;}
+        return ` ${ctx.dataset.label}: ${v}`;
+      }
+    }
+  },
+});
+
+function mk(id,cfg){
+  const el=document.getElementById(id);if(!el)return;
+  if(CR[id])CR[id].destroy();
+  CR[id]=new Chart(el,cfg);
+}
+
+function renderCharts(sec){
+  const md=getFiltered();
+  const lb=md.map(m=>m.label);
+
+  if(sec==='overview'){
+    const statusData=[104,72,46,27,27,13,11];
+    const total=statusData.reduce((a,b)=>a+b,0);
+    mk('cStatus',{type:'doughnut',data:{
+      labels:['Need Follow-Up','Not Interest','Unqualified','Win/Conv','Walked','Interest','Scheduled'],
+      datasets:[{data:statusData,
+        backgroundColor:[G.amber+'cc',G.red+'cc','#a8a29e88',G.green+'cc',G.blue+'cc',G.orange+'cc',G.teal+'cc'],
+        borderWidth:2,borderColor:'#fff',hoverOffset:7,
+      }]
+    },options:{responsive:true,maintainAspectRatio:false,cutout:'58%',
+      plugins:{...bPl(),
+        legend:{position:'right',labels:{color:G.t2,font:{size:10},boxWidth:8,padding:7,
+          generateLabels:chart=>chart.data.labels.map((l,i)=>{
+            const v=chart.data.datasets[0].data[i];
+            const pct=(v/total*100).toFixed(1);
+            return{text:`${l}: ${v} (${pct}%)`,fillStyle:chart.data.datasets[0].backgroundColor[i],strokeStyle:'transparent',index:i};
+          })
+        }},
+        tooltip:{callbacks:{label:ctx=>{
+          const v=ctx.raw;const pct=(v/total*100).toFixed(1);
+          return ` ${ctx.label}: ${v} leads (${pct}%)`;
+        }}}
+      },
+    }});
+    mk('cMonthly',{type:'bar',data:{labels:lb,datasets:[
+      {label:'Leads',data:md.map(m=>m.leads),backgroundColor:G.orange+'99',borderRadius:5,barPercentage:.55},
+      {label:'Walked',data:md.map(m=>m.walked),backgroundColor:G.blue+'99',borderRadius:5,barPercentage:.55},
+      {label:'Win+Conv',data:md.map(m=>m.wins+m.conv),backgroundColor:G.green+'cc',borderRadius:5,barPercentage:.55},
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:bPl(),scales:{x:bSc(),y:bSc()}}});
+  }
+
+  if(sec==='sales'){
+    renderSalesTable();renderWalkTable();
+    const names=D.sales.map(s=>s.name.split(' ')[1]||s.name.split(' ')[0]);
+    // Distinct colors for win vs converted
+    mk('cSalesBar',{type:'bar',data:{labels:names,datasets:[
+      {label:'Win',data:D.sales.map(s=>s.win),backgroundColor:G.win,borderRadius:4,borderSkipped:false},
+      {label:'Converted',data:D.sales.map(s=>s.conv),backgroundColor:G.conv,borderRadius:4,borderSkipped:false},
+    ]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{...bPl(),legend:{labels:{color:G.t2,font:{size:10},boxWidth:8,padding:10}}},
+      scales:{x:bSc(),y:{ticks:{color:G.t2,font:{size:10}},grid:{color:G.grid}}}}});
+    mk('cSalesRate',{type:'bar',data:{labels:names,datasets:[{label:'Conv Rate %',data:D.sales.map(s=>s.rate),
+      backgroundColor:D.sales.map(s=>s.rate>=30?G.green+'cc':s.rate>=10?G.amber+'cc':G.red+'88'),
+      borderRadius:4,barPercentage:.5,
+    }]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{...bPl(),legend:{display:false},tooltip:{callbacks:{label:ctx=>` Conv Rate: ${ctx.formattedValue}%`}}},
+      scales:{x:{...bSc(),max:45,ticks:{...bSc().ticks,callback:v=>v+'%'}},y:{ticks:{color:G.t2,font:{size:10}},grid:{color:G.grid}}}}});
+  }
+
+  if(sec==='budget'){
+    mk('cBudStack',{type:'bar',data:{labels:lb,datasets:[
+      {label:'Online (฿)',data:md.map(m=>m.online),backgroundColor:G.blue+'aa',borderRadius:5,stack:'s'},
+      {label:'Offline (฿)',data:md.map(m=>m.offline),backgroundColor:G.orange+'aa',borderRadius:5,stack:'s'},
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:bPl(),
+      scales:{x:{stacked:true,...bSc()},y:{stacked:true,...bSc(),ticks:{...bSc().ticks,callback:v=>'฿'+Math.round(v/1000)+'K'}}}}});
+    const cpls=md.map(m=>{const t=m.online+m.offline;return t&&m.leads?Math.round(t/m.leads):0;});
+    const cpws=md.map(m=>{const t=m.online+m.offline;return t&&m.walked?Math.round(t/m.walked):0;});
+    const cpbs=md.map(m=>{const t=m.online+m.offline;const b=m.wins+m.conv;return t&&b?Math.round(t/b):0;});
+    mk('cCostComp',{type:'bar',data:{labels:lb,datasets:[
+      {label:'CPL ฿',data:cpls,backgroundColor:G.blue+'cc',borderRadius:4,barPercentage:.25},
+      {label:'CPW ฿',data:cpws,backgroundColor:G.amber+'cc',borderRadius:4,barPercentage:.25},
+      {label:'CPB ฿',data:cpbs,backgroundColor:G.red+'88',borderRadius:4,barPercentage:.25},
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:bPl(),
+      scales:{x:bSc(),y:{...bSc(),ticks:{...bSc().ticks,callback:v=>'฿'+v.toLocaleString()}}}}});
+  }
+
+  if(sec==='pipeline'){
+    const agingData=[49,2,21,8,24];
+    const agingTotal=agingData.reduce((a,b)=>a+b,0);
+    mk('cAging',{type:'doughnut',data:{
+      labels:['0–3 วัน','4–7 วัน','8–14 วัน','15–30 วัน','30+ วัน'],
+      datasets:[{data:agingData,backgroundColor:[G.green+'cc',G.amber+'99',G.orange+'99',G.red+'88',G.red+'44'],borderWidth:2,borderColor:'#fff',hoverOffset:7}]
+    },options:{responsive:true,maintainAspectRatio:false,cutout:'55%',
+      plugins:{...bPl(),
+        legend:{position:'right',labels:{color:G.t2,font:{size:10},boxWidth:8,padding:7,
+          generateLabels:chart=>chart.data.labels.map((l,i)=>{
+            const v=agingData[i];const pct=(v/agingTotal*100).toFixed(1);
+            return{text:`${l}: ${v} (${pct}%)`,fillStyle:chart.data.datasets[0].backgroundColor[i],strokeStyle:'transparent',index:i};
+          })
+        }},
+        tooltip:{callbacks:{label:ctx=>{const v=ctx.raw;const pct=(v/agingTotal*100).toFixed(1);return ` ${ctx.label}: ${v} leads (${pct}%)`;}}}
+      }
+    }});
+    mk('cAgeSales',{type:'bar',data:{labels:['ธนฌณ','อลิสา','เมทิกา'],datasets:[
+      {label:'0–3 วัน',data:[15,11,23],backgroundColor:G.green+'cc',borderRadius:3,stack:'s'},
+      {label:'8–14 วัน',data:[11,10,0],backgroundColor:G.amber+'cc',borderRadius:3,stack:'s'},
+      {label:'30+ วัน',data:[0,24,0],backgroundColor:G.red+'cc',borderRadius:3,stack:'s'},
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:bPl(),
+      scales:{x:{stacked:true,...bSc()},y:{stacked:true,...bSc()}}}});
+  }
+
+  if(sec==='media'){
+    const volData=[205,30,16,9,9,8,4,20];
+    const volTotal=volData.reduce((a,b)=>a+b,0);
+    mk('cMediaPie',{type:'pie',data:{
+      labels:['Facebook','Corp Website','ป้ายหน้าโครงการ','Corp-Facebook','Line Official','Google','Billboard','Other'],
+      datasets:[{data:volData,backgroundColor:[G.red+'cc',G.blue+'88',G.green+'88',G.blue+'cc',G.green+'cc',G.amber+'cc',G.teal+'cc','#a8a29e88'],borderWidth:2,borderColor:'#fff',hoverOffset:8}]
+    },options:{responsive:true,maintainAspectRatio:false,
+      plugins:{...bPl(),
+        legend:{position:'right',labels:{color:G.t2,font:{size:10},boxWidth:8,padding:6,
+          generateLabels:chart=>chart.data.labels.map((l,i)=>{
+            const v=volData[i];const pct=(v/volTotal*100).toFixed(1);
+            return{text:`${l}: ${v} (${pct}%)`,fillStyle:chart.data.datasets[0].backgroundColor[i],strokeStyle:'transparent',index:i};
+          })
+        }},
+        tooltip:{callbacks:{label:ctx=>{const v=ctx.raw;const pct=(v/volTotal*100).toFixed(1);return ` ${ctx.label}: ${v} leads (${pct}%)`;}}}
+      }
+    }});
+    mk('cBubble',{type:'bubble',data:{datasets:[
+      {label:'Corp-TikTok',data:[{x:2,y:50,r:9}],backgroundColor:G.purple+'cc'},
+      {label:'Corp-Facebook',data:[{x:9,y:44.4,r:14}],backgroundColor:G.blue+'cc'},
+      {label:'Line Official',data:[{x:9,y:33.3,r:14}],backgroundColor:G.green+'cc'},
+      {label:'ป้ายหน้าโครงการ',data:[{x:16,y:12.5,r:16}],backgroundColor:G.teal+'cc'},
+      {label:'Corp Website',data:[{x:30,y:6.7,r:20}],backgroundColor:G.amber+'cc'},
+      {label:'Facebook Form',data:[{x:205,y:3.9,r:32}],backgroundColor:G.red+'88'},
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:bPl(),
+      scales:{
+        x:{...bSc('Lead Volume'),ticks:{color:G.t2,font:{size:10}}},
+        y:{...bSc('Conv Rate %'),ticks:{color:G.t2,font:{size:10},callback:v=>v+'%'}},
+      }}});
+  }
+
+  if(sec==='trend'){
+    mk('cTrend',{type:'bar',data:{labels:lb,datasets:[
+      {type:'bar',label:'Online ฿',data:md.map(m=>m.online),backgroundColor:G.blue+'88',yAxisID:'y1',borderRadius:4,stack:'s'},
+      {type:'bar',label:'Offline ฿',data:md.map(m=>m.offline),backgroundColor:G.orange+'88',yAxisID:'y1',borderRadius:4,stack:'s'},
+      {type:'line',label:'Leads',data:md.map(m=>m.leads),borderColor:G.t1,backgroundColor:G.t1+'22',yAxisID:'y2',borderWidth:2.5,pointRadius:7,pointBackgroundColor:'#fff',pointBorderColor:G.t1,pointBorderWidth:2},
+      {type:'line',label:'Wins',data:md.map(m=>m.wins),borderColor:G.green,backgroundColor:G.green+'22',yAxisID:'y2',borderWidth:2,pointRadius:6,pointBackgroundColor:'#fff',pointBorderColor:G.green,pointBorderWidth:2},
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:bPl(),
+      scales:{x:{stacked:true,...bSc()},
+        y1:{type:'linear',position:'left',stacked:true,...bSc(),ticks:{...bSc().ticks,callback:v=>'฿'+Math.round(v/1000)+'K'}},
+        y2:{type:'linear',position:'right',grid:{drawOnChartArea:false},ticks:{color:G.t2,font:{size:10}}},
+      }}});
+    mk('cWeekly',{type:'bar',data:{labels:D.weekL,datasets:[{label:'Leads',data:D.weekly,
+      backgroundColor:D.weekly.map(v=>v>=40?G.orange+'cc':G.blue+'77'),borderRadius:3,barPercentage:.7,
+    }]},options:{responsive:true,maintainAspectRatio:false,plugins:{...bPl(),legend:{display:false}},
+      scales:{x:{...bSc(),ticks:{...bSc().ticks,maxRotation:40}},y:bSc()}}});
+    const md2=D.monthly;
+    const onPct=md2.map(m=>Math.round(m.online/(m.online+m.offline)*100));
+    const cpls=md2.map(m=>{const t=m.online+m.offline;return t&&m.leads?Math.round(t/m.leads):0;});
+    mk('cOnlineCPL',{type:'line',data:{labels:md2.map(m=>m.label),datasets:[
+      {label:'Online %',data:onPct,borderColor:G.blue,backgroundColor:G.blue+'22',yAxisID:'yA',borderWidth:2.5,pointRadius:6,pointBackgroundColor:'#fff',pointBorderColor:G.blue,pointBorderWidth:2},
+      {label:'CPL ฿',data:cpls,borderColor:G.red,backgroundColor:G.red+'22',yAxisID:'yB',borderWidth:2.5,pointRadius:6,pointBackgroundColor:'#fff',pointBorderColor:G.red,pointBorderWidth:2},
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:bPl(),
+      scales:{x:bSc(),
+        yA:{type:'linear',position:'left',...bSc('Online %'),ticks:{...bSc().ticks,color:G.blue,callback:v=>v+'%'}},
+        yB:{type:'linear',position:'right',grid:{drawOnChartArea:false},ticks:{color:G.red,font:{size:10},callback:v=>'฿'+v.toLocaleString()}},
+      }}});
+  }
+}
+
+// ══ SALES TABLE ══
+function renderSalesTable(){
+  const el=document.getElementById('salesBody');if(!el)return;
+  el.innerHTML=D.sales.map(s=>{
+    const cl=s.win+s.conv;
+    const rc=s.rate>=30?'p-g':s.rate>=10?'p-a':s.rate>=5?'p-b':'p-r';
+    const rb=s.rate>=30?'MVP':s.rate>=10?'Top':s.rate>=5?'Mid':'Focus';
+    const rc2=s.rate>=30?G.green:s.rate>=10?G.amber:G.red;
+    return`<tr>
+      <td style="font-weight:600">${s.name}</td>
+      <td class="r mono">${s.leads}</td>
+      <td class="r mono" style="color:${G.win};font-weight:600">${s.win}</td>
+      <td class="r mono" style="color:${G.conv};font-weight:600">${s.conv}</td>
+      <td class="r mono"><strong>${cl}</strong></td>
+      <td class="r mono">${s.walked}</td>
+      <td class="r mono">${s.pipe}</td>
+      <td class="r mono" style="color:${rc2};font-weight:700">${s.rate}%</td>
+      <td><span class="pill ${rc}">${rb}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ══ WALK TABLE ══
+function renderWalkTable(){
+  const el=document.getElementById('walkBody');if(!el)return;
+  el.innerHTML=D.sales.map(s=>{
+    const wRate=s.walked>0?((s.walkWin/s.walked)*100).toFixed(1):0;
+    const wPct=s.leads>0?((s.walked/s.leads)*100).toFixed(1):0;
+    const wNotInt=Math.max(0,s.walked-s.walkWin);
+    const eff=parseFloat(wRate)>=70?'p-g':parseFloat(wRate)>=40?'p-a':'p-r';
+    const effTxt=parseFloat(wRate)>=70?'Excellent':parseFloat(wRate)>=40?'Good':'Low';
+    return`<tr>
+      <td style="font-weight:500">${s.name}</td>
+      <td class="r mono">${s.walked}</td>
+      <td class="r mono" style="color:var(--t3)">${wPct}%</td>
+      <td class="r mono" style="color:var(--red)">${wNotInt}</td>
+      <td class="r mono" style="color:${G.green};font-weight:600">${s.walkWin}</td>
+      <td class="r mono" style="color:${parseFloat(wRate)>=50?G.green:parseFloat(wRate)>=30?G.amber:G.red};font-weight:700">${wRate}%</td>
+      <td><span class="pill ${eff}">${effTxt}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ══ NOTIFY ══
+function notify(msg,type='ok'){
+  const el=document.getElementById('notif');
+  el.textContent=msg;el.className=`notif on ${type}`;
+  clearTimeout(notify._t);notify._t=setTimeout(()=>el.classList.remove('on'),5000);
+}
+
+// ══ SAVE KPI ══
+function saveKPI(){
+  const pVal=document.getElementById('inp-period').value;
+  const leads=+document.getElementById('inp-leads').value||0;
+  const win=+document.getElementById('inp-win').value||0;
+  const conv=+document.getElementById('inp-conv').value||0;
+  const walked=+document.getElementById('inp-walked').value||0;
+  const transfer=+document.getElementById('inp-transfer').value||0;
+  const online=+document.getElementById('inp-online').value||0;
+  const offline=+document.getElementById('inp-offline').value||0;
+  const unq=+document.getElementById('inp-unq').value||0;
+  const pipe=+document.getElementById('inp-pipe').value||0;
+
+  if(!leads){notify('กรุณาใส่จำนวน Leads ก่อน','err');return;}
+
+  const tBud=online+offline;
+  const cpl=tBud&&leads?Math.round(tBud/leads):0;
+  const pNames=['มกราคม 2569','กุมภาพันธ์ 2569','มีนาคม 2569','เมษายน 2569','พฤษภาคม 2569'];
+  const pLabels=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.'];
+
+  let lname='';
+  if(pVal.startsWith('new-')){
+    const ni=D.monthly.length;
+    lname=pNames[ni]||'ใหม่';
+    D.monthly.push({label:pLabels[ni]||'ใหม่',leads,wins:win,conv,walked,transfer,online,offline,unq,pipe});
+    // Add period tab
+    const tabs=document.getElementById('periodTabs');
+    if(!tabs.querySelector(`[data-idx="${ni}"]`)){
+      const btn=document.createElement('button');
+      btn.className='bar-period';btn.dataset.idx=ni;btn.textContent=pLabels[ni]||'ใหม่';
+      btn.onclick=function(){setPeriod(ni,this);};tabs.appendChild(btn);
+    }
+  } else {
+    const i=parseInt(pVal);
+    D.monthly[i]={...D.monthly[i],leads,wins:win,conv,walked,transfer,online,offline,unq,pipe};
+    lname=pNames[i]||'';
+  }
+  if(transfer>0) D.totalTransfer=(D.totalTransfer||0)+transfer;
+
+  // Log
+  const now=new Date().toLocaleDateString('th-TH');
+  document.getElementById('logBody').insertAdjacentHTML('afterbegin',
+    `<tr><td>${lname}</td><td class="r">${leads}</td><td class="r">${win+conv}</td>
+    <td class="r">${walked}</td><td class="r">${transfer}</td>
+    <td class="r mono" style="color:var(--blue)">${online.toLocaleString()}</td>
+    <td class="r mono" style="color:${cpl<900?'var(--green)':cpl<1500?'var(--amber)':'var(--red)'}">${cpl.toLocaleString()}</td>
+    <td style="color:var(--t3);font-size:10px">${now}</td></tr>`
+  );
+  ls_save();
+  updateOverviewKPIs();
+  const cur=document.querySelector('.sec.on')?.id?.replace('sec-','');
+  if(cur&&cur!=='update') setTimeout(()=>renderCharts(cur),60);
+  notify(`✓ บันทึก ${lname} · Leads: ${leads} · Win+Conv: ${win+conv} · Walked: ${walked} · Transfer: ${transfer} · CPL: ฿${cpl.toLocaleString()}`);
+}
+
+function saveBudget(){
+  const lbl=document.getElementById('bud-period').value;
+  const on=+document.getElementById('bud-online').value||0;
+  const off=+document.getElementById('bud-offline').value||0;
+  if(!on&&!off){notify('กรุณาใส่ Budget อย่างน้อย 1 ช่อง','err');return;}
+  ls_save();
+  notify(`✓ บันทึก Budget ${lbl}: Online ฿${on.toLocaleString()} / Offline ฿${off.toLocaleString()}`);
+}
+
+// ══ CSV UPLOAD ══
+function uploadCSV(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const rows=Papa.parse(ev.target.result,{header:true,skipEmptyLines:true}).data;
+      const total=rows.length;
+      const wins=rows.filter(r=>r['สถานะ']==='Win').length;
+      const conv=rows.filter(r=>r['สถานะ']==='Converted').length;
+      const nfu=rows.filter(r=>r['สถานะ']==='Need Follow-Up').length;
+      const unq=rows.filter(r=>r['สถานะ']==='Unqualified').length;
+      const walked=rows.filter(r=>r['สถานะ']&&r['สถานะ'].startsWith('Walked')).length;
+      // Update overview KPIs directly
+      document.getElementById('kv-leads').textContent=total;
+      document.getElementById('kv-walked').textContent=walked;
+      document.getElementById('kv-booked').textContent=wins+conv;
+      document.getElementById('kv-pipe').textContent=nfu;
+      document.getElementById('kv-unq').textContent=unq;
+      document.getElementById('kv-rate').textContent=total?((wins+conv)/total*100).toFixed(1)+'%':'0%';
+      ls_save();
+      if(document.getElementById('sec-overview').classList.contains('on')) renderCharts('overview');
+      notify(`✓ CSV โหลดสำเร็จ · ${total} leads · Win ${wins} · Conv ${conv} · Walk ${walked}`);
+    }catch{notify('ไม่สามารถอ่าน CSV ได้','err');}
+  };
+  r.readAsText(f,'UTF-8');
+}
+
+// ══ PDF EXPORT ══
+function exportPDF(){
+  const was=document.querySelector('.sec.on')?.id;
+  document.querySelectorAll('.sec').forEach(s=>s.classList.add('on'));
+  window.print();
+  setTimeout(()=>{
+    document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+    if(was) document.getElementById(was).classList.add('on');
+  },800);
+}
+
+// ══ RESET ══
+function resetDash(){
+  if(!confirm('รีเซ็ตข้อมูลทั้งหมดกลับเป็นค่าเริ่มต้น Q1/2026?'))return;
+  try{localStorage.removeItem(SK);}catch{}
+  Object.assign(D,JSON.parse(JSON.stringify(INIT)));
+  updateOverviewKPIs();
+  const cur=document.querySelector('.sec.on')?.id?.replace('sec-','');
+  if(cur) renderCharts(cur);
+  notify('✓ รีเซ็ตข้อมูลแล้ว');
+}
+
+// ══ INIT ══
+document.addEventListener('DOMContentLoaded',()=>{
+  updateOverviewKPIs();
+  renderSalesTable();
+  renderCharts('overview');
+});
+</script>
+</body>
+</html>
